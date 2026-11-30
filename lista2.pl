@@ -1,5 +1,8 @@
 :- encoding(utf8).
 
+anexa([], Ys, Ys).
+anexa([X|Xs], Ys, [X|R]) :- anexa(Xs, Ys, R).
+
 %% ==========================================================================
 %% Lista de Exercícios de Prolog - Parte 2 (exercícios 16 a 35)
 %% ==========================================================================
@@ -323,6 +326,19 @@ hanoi(N, From, To, Aux) :-
 % crescente. Em (d), como constroi/2 insere de trás para frente, a raiz da
 % árvore de [5,3,8,1,4] é 4, o último elemento.
 
+insere_arv(X, nil, arv(nil, X, nil)).
+insere_arv(X, arv(L, Y, R), Ret) :-
+	(X =< Y -> insere_arv(X, L, L1), R1 = R ; insere_arv(X, R, R1), L1 = L), Ret = arv(L1, Y, R1).
+
+busca_arv(X, arv(_, X, _)).
+busca_arv(X, arv(L, Y, R)) :- (X < Y -> busca_arv(X, L) ; busca_arv(X, R)).
+
+em_ordem(nil, []).
+em_ordem(arv(L, X, R), Ret) :- em_ordem(L, R1), em_ordem(R, R2), append(R1, [X|R2], Ret).
+
+constroi([], nil).
+constroi([X|Xs], R) :- constroi(Xs, R1), insere_arv(X, R1, R).
+
 %% --------------------------------------------------------------------------
 %% 29) Prefixo, sufixo e sublista  [MÉDIO]
 %% --------------------------------------------------------------------------
@@ -338,6 +354,10 @@ hanoi(N, From, To, Aux) :-
 % ++ S; uma sublista é um prefixo de algum sufixo. Em (c), a lista vazia é
 % prefixo de cada sufixo, então ela aparece uma vez por sufixo (três vezes
 % para [a,b]), totalizando seis respostas.
+
+prefixo(P, L) :- append(P, _, L).
+sufixo(S, L) :- append(_, S, L).
+sublista(S, L) :- sufixo(S1, L), prefixo(S, S1).
 
 %% --------------------------------------------------------------------------
 %% 30) findall, bagof e setof  [MÉDIO]
