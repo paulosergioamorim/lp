@@ -91,10 +91,11 @@ impar(N) :- N mod 2 =:= 1.
 % os elementos), característica central da programação relacional.
 
 % Minha solução, mas não funciona para consulta com variável livre
-% pertence(_, []) :- fail.
+% pertence(_, []) :- fail. % não precisa fazer um caso que trivialmente falha, devido
+% ao mundo fechado do prolog
 % pertence(X, [Y|Ys]) :- X == Y ; pertence(X, Ys).
-pertence(X, [X|_]).
-pertence(X, [_|T]) :- pertence(X, T).
+pertence(X, [X|_]). % se colocar corte, não tem como enumerar
+pertence(X, [_|Xs]) :- pertence(X, Xs).
 
 %% --------------------------------------------------------------------------
 %% 19) Tamanho de uma lista  [FÁCIL]
@@ -111,6 +112,9 @@ pertence(X, [_|T]) :- pertence(X, T).
 % listas de tamanho crescente (0, 1, 2, ...). A primeira resposta, L = [_, _],
 % está correta, mas ao pedir mais respostas o sistema continua gerando listas
 % maiores que nunca terão tamanho 2, e a busca não termina.
+
+tamanho([], 0).
+tamanho([_|Xs], R) :- tamanho(Xs, Aux), R is 1 + Aux.
 
 %% --------------------------------------------------------------------------
 %% 20) Dobro dos elementos  [FÁCIL]
@@ -129,6 +133,9 @@ pertence(X, [_|T]) :- pertence(X, T).
 % restrições aritméticas (biblioteca clpfd) ou uma segunda definição que
 % divida por 2.
 
+:- use_module(library(yall)).
+dobros(L, R) :- maplist([X,Y]>>(Y is X * 2), L, R).
+
 %% --------------------------------------------------------------------------
 %% 21) Fatorial: recursão e acumulador  [MÉDIO]
 %% --------------------------------------------------------------------------
@@ -145,6 +152,13 @@ pertence(X, [_|T]) :- pertence(X, T).
 % = 0 após a primeira resposta, gerando N = -1, -2, ... indefinidamente. A
 % guarda torna as cláusulas mutuamente exclusivas.
 
+fat(0, 1).
+fat(N, R) :- N > 0, M is N - 1, fat(M, Aux), R is N * Aux.
+
+fat_ac(N, R) :- fat_ac(N, 1, R).
+fat_ac(0, A, A).
+fat_ac(N, A, R) :- N > 0, A1 is N * A, M is N - 1, fat_ac(M, A1, R).
+
 %% --------------------------------------------------------------------------
 %% 22) Fibonacci e memoização  [MÉDIO]
 %% --------------------------------------------------------------------------
@@ -152,6 +166,9 @@ pertence(X, [_|T]) :- pertence(X, T).
 %     fib(N)=fib(N-1)+fib(N-2)).
 %  b) Use time(fib(25,F)) e compare com time(fib(30,F)). Explique o
 %     crescimento do tempo.
+%     R: o problema do fibonacci recursivo é conhecido por computar repetida-
+%     mente os mesmos valores várias vezes, o crescimento da árvore de compu-
+%     tação é exponencial (base phi).
 %  c) Defina fibm(N,F) que armazene cada resultado calculado na base de dados
 %     com assertz, consultando-a antes de recalcular. Declare o predicado
 %     auxiliar como dynamic.
@@ -163,6 +180,16 @@ pertence(X, [_|T]) :- pertence(X, T).
 % casos base e a terceira calcula e grava. Retoma o uso de assert e retract
 % visto nos exercícios 13 a 15. Cuidado: a base mutável persiste entre
 % consultas.
+
+fib(0, 0).
+fib(1, 1).
+fib(N, R) :- N > 1, M1 is N - 1, M2 is N - 2, fib(M1, X), fib(M2, Y), R is X + Y.
+
+:- dynamic fib_memo/2.
+fibm(N, R) :- fib_memo(N, R), !.
+fibm(0, 0).
+fibm(1, 1).
+fibm(N, R) :- N > 1, N1 is N - 1, N2 is N - 2, fibm(N1, R1), fibm(N2, R2), R is R1 + R2, assertz(fib_memo(N, R)).
 
 %% --------------------------------------------------------------------------
 %% 23) Remoção de elementos  [MÉDIO]
@@ -180,6 +207,14 @@ pertence(X, [_|T]) :- pertence(X, T).
 % Em (c), o predicado trabalha como "inserção": gera todas as listas que, ao
 % perder um a, resultam em [b,c].
 
+remove(_, [], []).
+remove(X, [X|Xs], Xs) :- !.
+remove(X, [Y|Xs], [Y|R]) :- remove(X, Xs, R).
+
+remove_todas(_, [], []).
+remove_todas(X, [X|Xs], R) :- remove_todas(X, Xs, R), !.
+remove_todas(X, [Y|Xs], [Y|R]) :- remove_todas(X, Xs, R).
+
 %% --------------------------------------------------------------------------
 %% 24) Eliminação de repetidos  [MÉDIO]
 %% --------------------------------------------------------------------------
@@ -189,8 +224,15 @@ pertence(X, [_|T]) :- pertence(X, T).
 %  b) Explique o papel do corte na sua solução.
 %  c) Reescreva sem corte, usando negação (\+) e memberchk/2. Por que
 %     memberchk/2 é mais adequado que pertence/2 nessa versão?
-%
-% Comentário: A ideia é olhar apenas a cauda: se a cabeça H ainda aparece na
+
+sem_repetidos([], []).
+sem_repetidos([X|Xs], R) :- member(X, Xs), !, sem_repetidos(Xs, R).
+sem_repetidos([X|Xs], [X|R]) :- sem_repetidos(Xs, R).
+
+sem_repetidos2([], []).
+sem_repetidos2([X|Xs], R) :- memberchk(X, Xs), sem_repetidos2(Xs, R).
+sem_repetidos2([X|Xs], [X|R]) :- \+ memberchk(X, Xs), sem_repetidos2(Xs, R).
+
 % cauda, ela é descartada (a ocorrência mais à direita será mantida); caso
 % contrário, H entra no resultado. O corte confirma a escolha da segunda
 % cláusula e impede que a terceira também seja usada para o mesmo elemento. Na
@@ -214,6 +256,10 @@ pertence(X, [_|T]) :- pertence(X, T).
 % intercala([],[],L) não gera resposta duplicada. Este predicado é a etapa de
 % combinação do merge sort.
 
+intercala(Xs, [], Xs).
+intercala([], Ys, Ys).
+intercala([X|Xs], [Y|Ys], [M|R]) :- (X < Y -> M = X, intercala(Xs, [Y|Ys], R) ; M = Y, intercala([X|Xs], Ys, R)).
+
 %% --------------------------------------------------------------------------
 %% 26) Ordenação por inserção  [MÉDIO]
 %% --------------------------------------------------------------------------
@@ -229,6 +275,13 @@ pertence(X, [_|T]) :- pertence(X, T).
 % preservados, pois a guarda usa =<. No pior caso (lista em ordem decrescente)
 % cada inserção percorre toda a lista parcial: O(n^2) comparações.
 
+insere(X, [], [X]).
+insere(X, [Y|Ys], [X,Y|Ys]) :- X < Y.
+insere(X, [Y|Ys], [Y|R]) :- X >= Y, insere(X, Ys, R).
+
+ordena([], []).
+ordena([X|Xs], R) :- ordena(Xs, Aux), insere(X, Aux, R).
+
 %% --------------------------------------------------------------------------
 %% 27) Torres de Hanói  [MÉDIO]
 %% --------------------------------------------------------------------------
@@ -243,6 +296,13 @@ pertence(X, [_|T]) :- pertence(X, T).
 % (3) mova os N-1 discos de Auxiliar para Destino, usando Origem como apoio. O
 % caso base é N = 0 (nada a fazer). A recorrência M(N) = 2*M(N-1) + 1, com
 % M(0) = 0, tem solução 2^N - 1, que se prova por indução.
+
+hanoi(0, _, _, _) :- !.
+hanoi(N, From, To, Aux) :-
+	N1 is N - 1,
+	hanoi(N1, From, Aux, To),
+	format("Move disk ~w from ~w to ~w", [N, From, To]), nl,
+	hanoi(N1, Aux, To, From).
 
 %% --------------------------------------------------------------------------
 %% 28) Árvore binária de busca  [MÉDIO]
@@ -306,6 +366,10 @@ emp(ivo, rh, 3500).
 emp(eva, rh, 3500).
 emp(noe, rh, 4300).
 emp(leo, vendas, 4500).
+
+bem_pagos(L) :- findall(E, (emp(E, _, Salario), Salario > 4000), L).
+por_depto(D, L) :- setof(E, S^emp(E, D, S), L).
+media_depto(D, M) :- bagof(S, E^emp(E, D, S), L), sum_list(L, Sum), length(L, Length), M is Sum / Length.
 
 %% --------------------------------------------------------------------------
 %% 31) Rotas em grafo com ciclos  [DIFÍCIL]
