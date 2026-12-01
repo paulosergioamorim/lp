@@ -416,6 +416,13 @@ media_depto(D, M) :- bagof(S, E^emp(E, D, S), L), sum_list(L, Sum), length(L, Le
 % Rota com findall/3 e escolhe-se a primeira após keysort/2. Complexidade:
 % pode ser exponencial no número de rotas, o que é aceitável para grafos
 % pequenos.
+estrada(a, b, 5).
+estrada(b, d, 12).
+estrada(b, c, 4).
+estrada(d, e, 2).
+estrada(c, a, 3).
+estrada(e, b, 6).
+estrada(c, d, 7).
 
 %% --------------------------------------------------------------------------
 %% 32) N rainhas  [DIFÍCIL]
